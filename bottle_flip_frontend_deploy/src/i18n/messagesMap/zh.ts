@@ -1,0 +1,7 @@
+export default {
+	HOME: '主页',
+	NOTIFICATION: '通知',
+	'AUTO PLAY HAS STOPPED DUE TO': '无法下注：',
+	'INSUFFICIENT FUNDS TO PLACE THIS BET. PLEASE ADD FUNDS TO YOUR ACCOUNT OR LOWER THE BET LEVEL.':
+		'账户余额不足。请充值或降低投注。',
+};

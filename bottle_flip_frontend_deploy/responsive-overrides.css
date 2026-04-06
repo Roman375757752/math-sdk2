@@ -1,0 +1,246 @@
+/**
+ * Overrides for Stake preview sizes (16:9 desktop/laptop/popout, mobile portrait).
+ * Loaded after inlined bundle CSS so rules apply to static deploy without rebuild.
+ */
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+/* Bundle sets html{font-size:50%} below 500px — too small for game HUD on mobile presets */
+@media screen and (max-width: 500px) {
+	html {
+		font-size: 100% !important;
+	}
+}
+
+/*
+ * fit-viewport.js scales .bf-game — intrinsic height must be content-sized, not min 100vh
+ * (bundled CSS sets min-height on .bf-game; override here).
+ */
+.bf-game {
+	min-height: unset !important;
+	width: 100% !important;
+	max-width: 100% !important;
+	padding: clamp(0.5rem, 1.5vw, 1rem) clamp(0.65rem, 2vw, 1.5rem) clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+.bf-scale-wrap {
+	display: block;
+	box-sizing: border-box;
+	flex-shrink: 0;
+	width: 100% !important;
+	max-width: 100% !important;
+}
+
+.bf-shell {
+	min-height: 100vh;
+	min-height: 100dvh;
+	box-sizing: border-box;
+	overflow: hidden;
+	padding: clamp(0.35rem, 1.5vw, 1rem);
+	padding-top: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-top, 0px));
+	padding-right: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-right, 0px));
+	padding-bottom: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-bottom, 0px));
+	padding-left: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-left, 0px));
+}
+
+@media (max-width: 480px) {
+	.bf-title {
+		font-size: clamp(1.25rem, 5.5vw, 2.5rem);
+	}
+
+	.bf-hud {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.65rem;
+		padding-bottom: 0.75rem;
+	}
+
+	.bf-hud-tools {
+		flex-direction: row;
+		justify-content: space-between;
+		width: 100%;
+		align-items: center;
+	}
+
+	.bf-value {
+		font-size: clamp(1rem, 4.2vw, 1.25rem);
+	}
+
+	.bf-ladder {
+		gap: 0.25rem 0.35rem;
+		padding: 0.45rem 0.5rem;
+	}
+
+	.bf-ladder-tick {
+		min-width: 1.85rem;
+		padding: 0.2rem 0.28rem;
+		font-size: 0.58rem;
+	}
+
+	.bf-bottle-wrap {
+		width: min(140px, 58vw);
+	}
+
+	.bf-outcome-amount {
+		font-size: clamp(1.35rem, 7vw, 2rem);
+	}
+
+	.bf-play,
+	.bf-play-choice {
+		font-size: clamp(0.9rem, 3.8vw, 1.05rem);
+		padding: 0.75rem 1rem;
+	}
+}
+
+@media (max-height: 500px) {
+	.bf-shell {
+		padding: 0.35rem;
+		padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+	}
+
+	.bf-game {
+		min-height: unset;
+		padding: 0.45rem 0.55rem 0.65rem;
+		border-radius: 12px;
+	}
+
+	.bf-hint--top {
+		font-size: 0.62rem;
+		line-height: 1.25;
+		margin-bottom: 0.25rem;
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.bf-hud {
+		gap: 0.4rem;
+		padding-bottom: 0.45rem;
+	}
+
+	.bf-label {
+		font-size: 0.58rem;
+	}
+
+	.bf-value {
+		font-size: 0.95rem;
+	}
+
+	.bf-icon-btn {
+		padding: 0.22rem 0.45rem;
+		font-size: 1rem;
+		min-width: 1.85rem;
+	}
+
+	.bf-turbo-wrap {
+		min-width: unset;
+		gap: 0.2rem;
+	}
+
+	.bf-turbo-switch {
+		width: 2.75rem;
+		height: 1.4rem;
+	}
+
+	.bf-ladder {
+		padding: 0.35rem 0.4rem;
+		gap: 0.18rem 0.25rem;
+	}
+
+	.bf-ladder-tick {
+		min-width: 1.45rem;
+		padding: 0.12rem 0.2rem;
+		font-size: 0.52rem;
+	}
+
+	.bf-ladder-more {
+		font-size: 0.62rem;
+	}
+
+	.bf-bottle-stage {
+		min-height: min(100px, 28vh);
+		padding: 0.25rem 0;
+	}
+
+	.bf-bottle-wrap {
+		width: min(88px, 22vw);
+	}
+
+	.bf-stage {
+		gap: 0.4rem;
+		padding: 0.35rem 0;
+	}
+
+	.bf-status {
+		margin-top: 0.35rem;
+		padding-top: 0.2rem;
+		font-size: 0.78rem;
+	}
+
+	.bf-footer {
+		padding-top: 0.45rem;
+	}
+
+	.bf-play {
+		padding: 0.55rem 0.85rem;
+		font-size: 0.88rem;
+	}
+
+	.bf-play-choice {
+		padding: 0.5rem 0.65rem;
+		font-size: 0.78rem;
+		min-width: min(100%, 8rem);
+	}
+
+	.bf-choice-hint,
+	.bf-choice-nudge {
+		font-size: 0.68rem;
+		margin-bottom: 0.25rem;
+	}
+
+	.bf-outcome {
+		padding: 0.55rem;
+	}
+
+	.bf-outcome-amount {
+		font-size: 1.25rem;
+	}
+}
+
+@media (max-height: 260px) {
+	.bf-hint--top {
+		display: none;
+	}
+
+	.bf-ladder {
+		max-height: 2.4rem;
+		overflow-x: auto;
+		overflow-y: hidden;
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.bf-bottle-stage {
+		min-height: min(72px, 22vh);
+	}
+
+	.bf-bottle-wrap {
+		width: min(64px, 18vw);
+	}
+}
+
+@media (max-width: 430px), (max-height: 500px) {
+	.bf-choice-row {
+		flex-direction: column;
+	}
+
+	.bf-play-choice {
+		flex: 1 1 auto;
+		width: 100%;
+		max-width: 100%;
+	}
+}
