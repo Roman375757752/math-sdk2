@@ -1,10 +1,11 @@
 <script lang="ts">
 	import './app.css';
 
+	import { browser } from '$app/environment';
 	import { Modals, GameVersion } from 'components-ui-html';
 	import { API_AMOUNT_MULTIPLIER } from 'constants-shared/bet';
 	import { PUBLIC_CHROMATIC } from 'envs';
-	import { stateBet, stateBetDerived, stateConfig, stateModal } from 'state-shared';
+	import { stateBet, stateBetDerived, stateConfig, stateI18n, stateModal } from 'state-shared';
 	import { bookEventAmountToBetAmountMultiplier, bookEventAmountToCurrencyString } from 'utils-shared/amount';
 	import { waitForTimeout } from 'utils-shared/wait';
 
@@ -16,6 +17,16 @@
 	import { bottleLadderTicks, bottleTierMultiplier, BOTTLE_K_MAX } from '../game/tierLadder';
 
 	const context = getContext();
+	const tr = context.i18nDerived;
+
+	/** Same pattern as apps/lines: `LoadI18n` owns catalog; subscribe for UI refresh. */
+	let i18nTick = $state(0);
+	$effect(() => {
+		if (!browser) return;
+		return stateI18n.i18n.on('change', () => {
+			i18nTick++;
+		});
+	});
 
 	const LADDER_VISIBLE_TIERS = 12;
 	const ladderTicks = bottleLadderTicks(LADDER_VISIBLE_TIERS);
@@ -196,13 +207,14 @@
 	});
 
 	const primaryLabel = $derived.by(() => {
+		void i18nTick;
 		if (!roundWinInfo || stepsDone || landedAwaitingAck) return '';
-		if (roundWinInfo.interactive && stepPtr === roundWinInfo.steps.length) return 'Подбросить';
+		if (roundWinInfo.interactive && stepPtr === roundWinInfo.steps.length) return tr.toss();
 		const s = roundWinInfo.steps[stepPtr];
 		if (!s) return '';
-		if (isFlipStep(s)) return 'Подбросить';
-		if (s.phase === 'continue') return 'Продолжить играть';
-		return `Забрать ×${s.multiplier.toFixed(2)}`;
+		if (isFlipStep(s)) return tr.toss();
+		if (s.phase === 'continue') return tr.continuePlaying();
+		return tr.takeMult(s.multiplier.toFixed(2));
 	});
 
 	function tryFinishPlayback() {
@@ -266,8 +278,7 @@
 		}
 		const cur = roundWinInfo.steps[stepPtr];
 		if (!cur || cur.phase !== 'bank') {
-			landChoiceNudge =
-				'В этом раунде по записанному сценарию нужно продолжить — нажмите «Продолжить играть». Исход уже зафиксирован.';
+			landChoiceNudge = tr.nudgeWrongContinue();
 			return;
 		}
 		landChoiceNudge = '';
@@ -292,8 +303,7 @@
 		}
 		const cur = roundWinInfo.steps[stepPtr];
 		if (!cur || cur.phase !== 'continue') {
-			landChoiceNudge =
-				'В этом раунде по сценарию — кэшаут. Нажмите «Забрать». Выплата от этого не меняется.';
+			landChoiceNudge = tr.nudgeWrongBank();
 			return;
 		}
 		landChoiceNudge = '';
@@ -424,13 +434,14 @@
 
 <div class="bf-shell">
 	<div class="bf-game">
+		{#key i18nTick}
 		<header class="bf-hud">
 			<div class="bf-hud-block">
-				<span class="bf-label">Баланс</span>
+				<span class="bf-label">{tr.balanceLabel()}</span>
 				<span class="bf-value">{money(stateBet.balanceAmount)}</span>
 			</div>
 			<div class="bf-hud-block">
-				<span class="bf-label">Ставка</span>
+				<span class="bf-label">{tr.betLabel()}</span>
 				<div class="bf-bet-row">
 					<button
 						type="button"
@@ -448,13 +459,13 @@
 						class="bf-icon-btn bf-icon-btn--symbol"
 						disabled={inRound}
 						onclick={openBetMenu}
-						title="Меню ставки"
-						aria-label="Меню ставки">☰</button>
+						title={tr.menuBetTitle()}
+						aria-label={tr.betMenuAria()}>☰</button>
 				</div>
 			</div>
 			<div class="bf-hud-tools">
 				<div class="bf-turbo-wrap">
-					<span class="bf-label bf-turbo-label">Турбо</span>
+					<span class="bf-label bf-turbo-label">{tr.turboLabel()}</span>
 					<button
 						type="button"
 						class="bf-turbo-switch"
@@ -462,25 +473,23 @@
 						onclick={toggleTurbo}
 						role="switch"
 						aria-checked={stateBet.isTurbo}
-						aria-label="Турбо: ускорить анимации"></button>
+						aria-label={tr.turboAria()}></button>
 				</div>
 				<button
 					type="button"
 					class="bf-icon-btn bf-icon-btn--symbol"
 					onclick={openSettings}
-					title="Настройки"
-					aria-label="Настройки">⚙</button>
+					title={tr.settingsLabel()}
+					aria-label={tr.settingsAria()}>⚙</button>
 			</div>
 		</header>
 
 		<section class="bf-stage">
 			<p class="bf-hint bf-hint--top">
-				Каждый подброс случаен (50/50). После удачного приземления вы сами решаете: забрать множитель по ступени или
-				продолжить серию. {BOTTLE_K_MAX} успехов подряд — автокэшаут по лимиту. Режим с заранее записанной «книгой»
-				(RGS / Storybook) оставляет подсказки по сценарию.
+				{tr.bottleRulesHint(BOTTLE_K_MAX)}
 			</p>
 
-			<div class="bf-ladder" aria-label="Шкала множителей по успешным приземлениям">
+			<div class="bf-ladder" aria-label={tr.ladderAria()}>
 				{#each ladderTicks as t (t.tier)}
 					<div
 						class="bf-ladder-tick"
@@ -491,7 +500,10 @@
 					</div>
 				{/each}
 				{#if BOTTLE_K_MAX > LADDER_VISIBLE_TIERS}
-					<span class="bf-ladder-more">… до ×{bottleLadderTicks(BOTTLE_K_MAX).at(-1)?.mult.toFixed(0) ?? ''}</span>
+					<span class="bf-ladder-more"
+						>{tr.ladderMoreSuffix(
+							bottleLadderTicks(BOTTLE_K_MAX).at(-1)?.mult.toFixed(0) ?? '',
+						)}</span>
 				{/if}
 			</div>
 
@@ -510,42 +522,44 @@
 			<div class="bf-status">
 				{#if roundWinInfo}
 					{#if roundWinInfo.interactive && !stepsDone}
-						<span class="bf-tag bf-tag--ghost">В игре</span>
+						<span class="bf-tag bf-tag--ghost">{tr.tagInRound()}</span>
 					{:else}
 						<span class="bf-tag" data-result={roundWinInfo.result}>
 							{roundWinInfo.result === 'bust'
-								? 'Вылет'
+								? tr.resultBust()
 								: roundWinInfo.result === 'cashed'
-									? 'Кэшаут'
-									: 'Лимит'}
+									? tr.resultCashed()
+									: tr.resultCap()}
 						</span>
 					{/if}
-					<span class="bf-streak">Серия успехов: {activeTier}</span>
+					<span class="bf-streak">{tr.streakWins(activeTier)}</span>
 					<span class="bf-win"
-						>Раунд ×{bookEventAmountToBetAmountMultiplier(roundWinInfo.totalWin).toFixed(2)}</span>
+						>{tr.roundMult(
+							bookEventAmountToBetAmountMultiplier(roundWinInfo.totalWin).toFixed(2),
+						)}</span>
 				{:else if lastRoundMeta}
 					<span class="bf-tag" data-result={lastRoundMeta.result}>
 						{lastRoundMeta.result === 'bust'
-							? 'Вылет'
+							? tr.resultBust()
 							: lastRoundMeta.result === 'cashed'
-								? 'Кэшаут'
-								: 'Лимит'}
+								? tr.resultCashed()
+								: tr.resultCap()}
 					</span>
-					<span class="bf-streak">Лучшая серия: {lastRoundMeta.successStreak}</span>
+					<span class="bf-streak">{tr.bestStreak(lastRoundMeta.successStreak)}</span>
 				{:else}
-					<span class="bf-tag bf-tag--ghost">Готов к игре</span>
+					<span class="bf-tag bf-tag--ghost">{tr.ready()}</span>
 				{/if}
 			</div>
 
 			{#if lastRoundMeta && !roundWinInfo}
 				<div class="bf-outcome" data-win={lastBookWinAmount > 0}>
-					<div class="bf-outcome-title">{lastBookWinAmount > 0 ? 'Выигрыш' : 'Без выигрыша'}</div>
+					<div class="bf-outcome-title">{lastBookWinAmount > 0 ? tr.outcomeWin() : tr.outcomeLose()}</div>
 					{#if lastBookWinAmount > 0}
 						<div class="bf-outcome-amount">{bookEventAmountToCurrencyString(lastBookWinAmount)}</div>
 					{:else if lastRoundMeta?.result === 'bust'}
-						<div class="bf-outcome-sub">Бутылка не встала — ставка сгорает.</div>
+						<div class="bf-outcome-sub">{tr.outcomeBust()}</div>
 					{:else}
-						<div class="bf-outcome-sub">Вы не забрали банк — выплаты в этом раунде нет.</div>
+						<div class="bf-outcome-sub">{tr.outcomeNoBank()}</div>
 					{/if}
 				</div>
 			{/if}
@@ -556,9 +570,9 @@
 				{#if landedAwaitingAck && postLandStep}
 					<p class="bf-choice-hint">
 						{#if roundWinInfo?.interactive}
-							Заберите множитель или продолжите — оба варианта честные; следующий бросок снова 50/50.
+							{tr.choiceHintInteractive()}
 						{:else}
-							После приземления выберите действие (подсвечен вариант из сценария раунда):
+							{tr.choiceHintBook()}
 						{/if}
 					</p>
 					<div class="bf-choice-row">
@@ -569,11 +583,11 @@
 							class:bf-play-choice--muted={!roundWinInfo?.interactive && postLandStep.phase !== 'bank'}
 							onclick={onTakeBank}>
 							{#if roundWinInfo?.interactive}
-								Забрать ×{bottleTierMultiplier(landedChoiceTier).toFixed(2)}
+								{tr.takeMult(bottleTierMultiplier(landedChoiceTier).toFixed(2))}
 							{:else if postLandStep.phase === 'bank'}
-								Забрать ×{postLandStep.multiplier.toFixed(2)}
+								{tr.takeMult(postLandStep.multiplier.toFixed(2))}
 							{:else}
-								Забрать
+								{tr.takePlain()}
 							{/if}
 						</button>
 						<button
@@ -582,7 +596,7 @@
 							class:bf-play-choice--accent={!!roundWinInfo?.interactive || postLandStep.phase === 'continue'}
 							class:bf-play-choice--muted={!roundWinInfo?.interactive && postLandStep.phase !== 'continue'}
 							onclick={onContinuePlay}>
-							Продолжить играть
+							{tr.continuePlaying()}
 						</button>
 					</div>
 					{#if landChoiceNudge}
@@ -599,10 +613,11 @@
 					class="bf-play"
 					disabled={inRound}
 					onclick={playRound}>
-					{lastRoundMeta ? 'Сыграть снова' : 'Играть'}
+					{lastRoundMeta ? tr.playAgain() : tr.play()}
 				</button>
 			{/if}
 		</footer>
+		{/key}
 	</div>
 </div>
 

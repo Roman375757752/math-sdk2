@@ -1,48 +1,59 @@
 /**
- * Overrides for Stake preview sizes (16:9 desktop/laptop/popout, mobile portrait).
- * Loaded after inlined bundle CSS so rules apply to static deploy without rebuild.
+ * Companion to fit-viewport.js (contain-scale: full game visible). Letterbox areas use page-matched bg.
+ * Load AFTER the inlined bundle <style> in index.html.
  */
 html {
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 }
 
-/* Bundle sets html{font-size:50%} below 500px — too small for game HUD on mobile presets */
 @media screen and (max-width: 500px) {
 	html {
 		font-size: 100% !important;
 	}
 }
 
-/*
- * fit-viewport.js scales .bf-game — intrinsic height must be content-sized, not min 100vh
- * (bundled CSS sets min-height on .bf-game; override here).
- */
+/* Let intrinsic content height drive scale (fit-viewport.js clears min-height inline too) */
 .bf-game {
-	min-height: unset !important;
 	width: 100% !important;
 	max-width: 100% !important;
-	padding: clamp(0.5rem, 1.5vw, 1rem) clamp(0.65rem, 2vw, 1.5rem) clamp(0.75rem, 2.5vw, 1.5rem);
+	padding: clamp(0.45rem, 1.2vw, 0.85rem) clamp(0.55rem, 1.8vw, 1.2rem) clamp(0.55rem, 1.5vw, 1rem);
 }
 
 .bf-scale-wrap {
 	display: block;
 	box-sizing: border-box;
-	flex-shrink: 0;
+	flex: 1 1 auto;
+	min-height: 0;
 	width: 100% !important;
 	max-width: 100% !important;
 }
 
 .bf-shell {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: center;
 	min-height: 100vh;
 	min-height: 100dvh;
 	box-sizing: border-box;
 	overflow: hidden;
-	padding: clamp(0.35rem, 1.5vw, 1rem);
-	padding-top: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-top, 0px));
-	padding-right: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-right, 0px));
-	padding-bottom: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-bottom, 0px));
-	padding-left: max(clamp(0.35rem, 1.5vw, 1rem), env(safe-area-inset-left, 0px));
+	padding: clamp(0.25rem, 1.2vw, 0.75rem);
+	padding-top: max(clamp(0.25rem, 1.2vw, 0.75rem), env(safe-area-inset-top, 0px));
+	padding-right: max(clamp(0.25rem, 1.2vw, 0.75rem), env(safe-area-inset-right, 0px));
+	padding-bottom: max(clamp(0.25rem, 1.2vw, 0.75rem), env(safe-area-inset-bottom, 0px));
+	padding-left: max(clamp(0.25rem, 1.2vw, 0.75rem), env(safe-area-inset-left, 0px));
+	/* Same atmosphere as body so “empty” bands around scaled game aren’t flat black */
+	background-color: #0b0e14;
+	background-image:
+		radial-gradient(ellipse 100% 70% at 50% -10%, hsl(190 45% 22% / 0.45), transparent 55%),
+		radial-gradient(ellipse 80% 50% at 80% 60%, hsl(260 35% 18% / 0.25), transparent 50%),
+		radial-gradient(ellipse 60% 40% at 10% 80%, hsl(180 40% 15% / 0.2), transparent 45%);
+	background-attachment: fixed;
+}
+
+.bf-footer {
+	flex-shrink: 0;
 }
 
 @media (max-width: 480px) {
@@ -94,18 +105,23 @@ html {
 	}
 }
 
-@media (max-height: 500px) {
-	.bf-shell {
-		padding: 0.35rem;
-		padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+/* Slightly tighter vertical rhythm on short viewports (smaller intrinsic height → larger scale) */
+@media (max-height: 720px) {
+	.bf-status {
+		margin-top: 0.5rem !important;
 	}
 
-	.bf-game {
-		min-height: unset;
-		padding: 0.45rem 0.55rem 0.65rem;
-		border-radius: 12px;
+	.bf-stage {
+		padding: 0.35rem 0 !important;
+		gap: 0.5rem !important;
 	}
 
+	.bf-bottle-stage {
+		min-height: min(160px, 28vh) !important;
+	}
+}
+
+@media (max-height: 520px) {
 	.bf-hint--top {
 		font-size: 0.62rem;
 		line-height: 1.25;
@@ -117,123 +133,51 @@ html {
 	}
 
 	.bf-hud {
-		gap: 0.4rem;
-		padding-bottom: 0.45rem;
-	}
-
-	.bf-label {
-		font-size: 0.58rem;
-	}
-
-	.bf-value {
-		font-size: 0.95rem;
-	}
-
-	.bf-icon-btn {
-		padding: 0.22rem 0.45rem;
-		font-size: 1rem;
-		min-width: 1.85rem;
-	}
-
-	.bf-turbo-wrap {
-		min-width: unset;
-		gap: 0.2rem;
-	}
-
-	.bf-turbo-switch {
-		width: 2.75rem;
-		height: 1.4rem;
+		gap: 0.35rem;
+		padding-bottom: 0.4rem;
 	}
 
 	.bf-ladder {
-		padding: 0.35rem 0.4rem;
-		gap: 0.18rem 0.25rem;
+		padding: 0.3rem 0.35rem;
+		gap: 0.14rem 0.2rem;
 	}
 
 	.bf-ladder-tick {
-		min-width: 1.45rem;
-		padding: 0.12rem 0.2rem;
-		font-size: 0.52rem;
-	}
-
-	.bf-ladder-more {
-		font-size: 0.62rem;
+		min-width: 1.35rem;
+		padding: 0.1rem 0.18rem;
+		font-size: 0.5rem;
 	}
 
 	.bf-bottle-stage {
-		min-height: min(100px, 28vh);
-		padding: 0.25rem 0;
-	}
-
-	.bf-bottle-wrap {
-		width: min(88px, 22vw);
-	}
-
-	.bf-stage {
-		gap: 0.4rem;
-		padding: 0.35rem 0;
+		min-height: min(100px, 24vh) !important;
 	}
 
 	.bf-status {
-		margin-top: 0.35rem;
-		padding-top: 0.2rem;
+		margin-top: 0.35rem !important;
 		font-size: 0.78rem;
-	}
-
-	.bf-footer {
-		padding-top: 0.45rem;
 	}
 
 	.bf-play {
 		padding: 0.55rem 0.85rem;
 		font-size: 0.88rem;
 	}
-
-	.bf-play-choice {
-		padding: 0.5rem 0.65rem;
-		font-size: 0.78rem;
-		min-width: min(100%, 8rem);
-	}
-
-	.bf-choice-hint,
-	.bf-choice-nudge {
-		font-size: 0.68rem;
-		margin-bottom: 0.25rem;
-	}
-
-	.bf-outcome {
-		padding: 0.55rem;
-	}
-
-	.bf-outcome-amount {
-		font-size: 1.25rem;
-	}
 }
 
-@media (max-height: 260px) {
+@media (max-height: 280px) {
 	.bf-hint--top {
 		display: none;
 	}
 
 	.bf-ladder {
-		max-height: 2.4rem;
+		max-height: 2.5rem;
 		overflow-x: auto;
 		overflow-y: hidden;
 		flex-wrap: nowrap;
 		justify-content: flex-start;
-		-webkit-overflow-scrolling: touch;
-	}
-
-	.bf-bottle-stage {
-		min-height: min(72px, 22vh);
-	}
-
-	.bf-bottle-wrap {
-		width: min(64px, 18vw);
 	}
 }
 
-@media (max-width: 430px), (max-height: 500px) {
+@media (max-width: 430px), (max-height: 520px) {
 	.bf-choice-row {
 		flex-direction: column;
 	}

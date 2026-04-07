@@ -26,6 +26,7 @@
 			installLocalRgsMock();
 		}
 	}
+
 </script>
 
 <GlobalStyle>

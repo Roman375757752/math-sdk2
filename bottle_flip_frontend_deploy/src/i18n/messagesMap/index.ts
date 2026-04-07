@@ -3,13 +3,16 @@ import { messagesMap as messagesMapUiPixi } from 'components-ui-pixi';
 import { messagesMap as messagesMapUiHtml } from 'components-ui-html';
 
 import en from './en';
-import zh from './zh';
+import fr from './fr';
 import ru from './ru';
+import zh from './zh';
 
+/** Minimal set for testing (same pattern as apps/lines). Extend when adding locales. */
 const messagesMapGame = {
 	en,
-	zh,
+	fr,
 	ru,
+	zh,
 };
 
 const messagesMap = mergeMessagesMaps([messagesMapGame, messagesMapUiPixi, messagesMapUiHtml]);
