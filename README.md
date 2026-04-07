@@ -20,3 +20,10 @@ make setup
 
 Alternatively, visit our [Setup and Installation page](https://stakeengine.github.io/math-sdk/math_docs/general_overview/) for more details.
 
+
+
+
+ПОКА ТАКАЯ МОРКОВКА - 
+<img width="909" height="723" alt="image" src="https://github.com/user-attachments/assets/0191b29b-776f-4f7a-89d3-0ceee362e4d3" />
+
+
