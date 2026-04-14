@@ -6,6 +6,7 @@ import type { BookEvent, BottleStep } from './typesBookEvent';
 let fetchPatched = false;
 let balance = 0;
 let roundSeq = 1;
+let activeRound: { id: number; stake: number; settled: boolean } | null = null;
 
 function jsonResponse(data: object) {
 	return new Response(JSON.stringify(data), {
@@ -83,8 +84,11 @@ export function installLocalRgsMock() {
 				);
 			}
 			interactiveRoundBridge.reset();
+			// Use exact stake from API payload to avoid desync with UI state.
+			interactiveRoundBridge.stakeApi = stake;
 			balance -= stake;
 			roundSeq += 1;
+			activeRound = { id: roundSeq, stake, settled: false };
 
 			const interactiveWinInfo = {
 				index: 0,
@@ -122,9 +126,29 @@ export function installLocalRgsMock() {
 		}
 
 		if (url.includes('/wallet/end-round')) {
+			const body = init?.body
+				? (JSON.parse(init.body as string) as { roundID?: number })
+				: {};
+			const endRoundId = body.roundID;
+
+			// Idempotency guard: if host repeats end-round, do not credit payout twice.
+			if (!activeRound || activeRound.settled) {
+				return jsonResponse({
+					balance: { amount: balance, currency: 'USD' },
+					status: { statusCode: 'SUCCESS', statusMessage: 'OK' },
+				});
+			}
+			if (typeof endRoundId === 'number' && endRoundId !== activeRound.id) {
+				return jsonResponse({
+					balance: { amount: balance, currency: 'USD' },
+					status: { statusCode: 'SUCCESS', statusMessage: 'OK' },
+				});
+			}
+
 			const mult = interactiveRoundBridge.totalWinCents / 100;
-			const payout = Math.round(interactiveRoundBridge.stakeApi * mult);
+			const payout = Math.round(activeRound.stake * mult);
 			balance += payout;
+			activeRound.settled = true;
 			interactiveRoundBridge.reset();
 
 			return jsonResponse({

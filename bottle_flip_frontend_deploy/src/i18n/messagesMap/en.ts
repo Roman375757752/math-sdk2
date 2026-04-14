@@ -44,7 +44,7 @@ export default {
 	BF_TURBO_ARIA: 'Turbo: faster animations',
 
 	BF_RULES_HINT:
-		'Each toss is random (50/50). After a successful landing you choose: take the tier multiplier or continue the streak. {0} successes in a row — auto cash-out at the cap. Book mode (RGS / Storybook) shows scenario hints.',
+		'Each toss is random (50/50). After a successful landing you choose: take the tier multiplier or continue the streak. {0} successes in a row — auto cash-out at the cap.',
 
 	BF_LADDER_ARIA: 'Multiplier ladder for successful landings',
 	BF_LADDER_MORE: '… up to ',

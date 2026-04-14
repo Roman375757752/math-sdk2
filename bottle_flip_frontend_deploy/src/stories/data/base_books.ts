@@ -1,4 +1,4 @@
-/** Sample books matching math `bottle_flip` winInfo + finalWin (amount = totalWin cents). */
+	/** Sample books matching math `bottle_flip` winInfo + finalWin (amount = totalWin cents). */
 export default [
 	{
 		id: 1,

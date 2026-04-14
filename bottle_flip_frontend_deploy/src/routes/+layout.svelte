@@ -21,12 +21,20 @@
 	setContext();
 
 	if (browser) {
+		/** RGS URL: default `lang=en` when missing (Stake lists `lang` in URL structure). */
+		const url = new URL(window.location.href);
+		if (!url.searchParams.has('lang') || url.searchParams.get('lang') === '') {
+			url.searchParams.set('lang', 'en');
+			history.replaceState(null, '', url.toString());
+			document.documentElement.lang = 'en';
+		}
+
 		const q = new URLSearchParams(window.location.search);
-		if (q.get('local_rgs') !== '0' && !q.get('rgs_url') && q.get('replay') !== 'true') {
+		// Disable local scenario/mock by default; enable only with explicit `?local_rgs=1`.
+		if (q.get('local_rgs') === '1' && !q.get('rgs_url') && q.get('replay') !== 'true') {
 			installLocalRgsMock();
 		}
 	}
-
 </script>
 
 <GlobalStyle>

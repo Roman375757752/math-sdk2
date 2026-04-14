@@ -3,7 +3,6 @@
 
 	import { browser } from '$app/environment';
 	import { Modals, GameVersion } from 'components-ui-html';
-	import { API_AMOUNT_MULTIPLIER } from 'constants-shared/bet';
 	import { PUBLIC_CHROMATIC } from 'envs';
 	import { stateBet, stateBetDerived, stateConfig, stateI18n, stateModal } from 'state-shared';
 	import { bookEventAmountToBetAmountMultiplier, bookEventAmountToCurrencyString } from 'utils-shared/amount';
@@ -67,6 +66,17 @@
 		if ('phase' in last && last.phase === 'bank') return true;
 		if ('phase' in last && last.phase === 'continue') return false;
 		return false;
+	}
+
+	function resolveInteractiveWinCents(info: BookEventBottleWinInfo): number {
+		// Trust only explicit bank step produced by player flow in this session.
+		for (let i = info.steps.length - 1; i >= 0; i--) {
+			const s = info.steps[i];
+			if (s && 'phase' in s && s.phase === 'bank') {
+				return Math.max(0, Math.round(s.multiplier * 100));
+			}
+		}
+		return 0;
 	}
 
 	function money(amount: number) {
@@ -228,12 +238,12 @@
 			const last = roundWinInfo.steps.at(-1);
 			if (last && isFlipStep(last) && !last.landed) {
 				roundWinInfo.result = 'bust';
-				roundWinInfo.totalWin = 0;
 				roundWinInfo.successStreak = countLandingsBefore(
 					roundWinInfo.steps,
 					roundWinInfo.steps.length,
 				);
 			}
+			roundWinInfo.totalWin = resolveInteractiveWinCents(roundWinInfo);
 			interactiveRoundBridge.totalWinCents = roundWinInfo.totalWin;
 		}
 
@@ -248,6 +258,19 @@
 		roundWinInfo = null;
 		stepPtr = 0;
 		flipAnimating = false;
+	}
+
+	function normalizeIncomingWinInfo(data: BookEventBottleWinInfo): BookEventBottleWinInfo {
+		if (!data.interactive) return data;
+		// Interactive round is decided by player actions in UI.
+		// Ignore prefilled outcome fields from incoming payload to avoid phantom wins.
+		return {
+			...data,
+			result: 'bust',
+			successStreak: 0,
+			totalWin: 0,
+			steps: [],
+		};
 	}
 
 	function onTakeBank() {
@@ -277,10 +300,8 @@
 			return;
 		}
 		const cur = roundWinInfo.steps[stepPtr];
-		if (!cur || cur.phase !== 'bank') {
-			landChoiceNudge = tr.nudgeWrongContinue();
-			return;
-		}
+		// In scripted/book rounds allow either button to continue playback.
+		if (!cur) return;
 		landChoiceNudge = '';
 		landedAwaitingAck = false;
 		stepPtr++;
@@ -302,10 +323,8 @@
 			return;
 		}
 		const cur = roundWinInfo.steps[stepPtr];
-		if (!cur || cur.phase !== 'continue') {
-			landChoiceNudge = tr.nudgeWrongBank();
-			return;
-		}
+		// In scripted/book rounds allow either button to continue playback.
+		if (!cur) return;
 		landChoiceNudge = '';
 		landedAwaitingAck = false;
 		stepPtr++;
@@ -411,15 +430,13 @@
 	context.eventEmitter.subscribeOnMount({
 		winInfo: async ({ data }) => {
 			interactiveRoundBridge.reset();
-			if (data.interactive) {
-				interactiveRoundBridge.stakeApi = Math.round(stateBet.betAmount * API_AMOUNT_MULTIPLIER);
-			}
-			roundWinInfo = data;
+			const normalized = normalizeIncomingWinInfo(data);
+			roundWinInfo = normalized;
 			stepPtr = 0;
 			flipAnimating = false;
 			landedAwaitingAck = false;
 			landChoiceNudge = '';
-			if (PUBLIC_CHROMATIC) void chromaticAutoplayBook(data);
+			if (PUBLIC_CHROMATIC) void chromaticAutoplayBook(normalized);
 			await new Promise<void>((res) => {
 				playbackResolve = res;
 			});
@@ -579,8 +596,6 @@
 						<button
 							type="button"
 							class="bf-play bf-play-choice"
-							class:bf-play-choice--accent={!!roundWinInfo?.interactive || postLandStep.phase === 'bank'}
-							class:bf-play-choice--muted={!roundWinInfo?.interactive && postLandStep.phase !== 'bank'}
 							onclick={onTakeBank}>
 							{#if roundWinInfo?.interactive}
 								{tr.takeMult(bottleTierMultiplier(landedChoiceTier).toFixed(2))}
@@ -593,8 +608,6 @@
 						<button
 							type="button"
 							class="bf-play bf-play-choice"
-							class:bf-play-choice--accent={!!roundWinInfo?.interactive || postLandStep.phase === 'continue'}
-							class:bf-play-choice--muted={!roundWinInfo?.interactive && postLandStep.phase !== 'continue'}
 							onclick={onContinuePlay}>
 							{tr.continuePlaying()}
 						</button>
